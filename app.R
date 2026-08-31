@@ -72,13 +72,13 @@ ui <- page_sidebar(
 )
 
 server <- function(input, output, session) {
-
+  
   cs <- ConversationState$new(domain)
   rv <- reactiveVal(0)  # bump to force redraw
   selected <- reactiveVal(NULL)
-
+  
   bump <- function() rv(isolate(rv()) + 1)
-
+  
   output$status_box <- renderText({
     rv()
     sprintf(
@@ -90,29 +90,38 @@ server <- function(input, output, session) {
       if (cs$is_head_understood()) "YES" else "no"
     )
   })
-
+  
   output$mesh <- renderVisNetwork({
     rv()
     render_mesh(domain, cs)
   })
-
+  
+  # visNetwork sends an empty/undefined value on deselect (clicking empty
+  # canvas, an edge, or Esc) -- as.integer(NULL) is integer(0), NOT NULL,
+  # so it must be normalized here or every is.null(nid) guard downstream
+  # silently fails on a length-0 vector ("argument is of length zero" /
+  # "attempt to select less than one element in get1index").
   observeEvent(input$mesh_node_click, {
-    selected(as.integer(input$mesh_node_click))
+    val <- input$mesh_node_click
+    selected(if (is.null(val) || length(val) == 0 || is.na(val)) NULL else as.integer(val))
   }, ignoreNULL = FALSE)
-
+  
+  has_selection <- function(nid) !is.null(nid) && length(nid) == 1 && !is.na(nid)
+  
   output$selected_node_info <- renderUI({
     nid <- selected()
-    if (is.null(nid)) return(p(em("Click a node in the mesh.")))
+    if (!has_selection(nid)) return(p(em("Click a node in the mesh.")))
     node <- domain_node(domain, nid)
+    if (nrow(node) == 0) return(p(em("Click a node in the mesh.")))
     tagList(
       strong(sprintf("R%d = <%s,%s> %s", nid, node$descriptor_1st, node$descriptor_2nd, node$name)),
       p(if (node$primitive) "Primitive -- given from the outset." else node$explain_question)
     )
   })
-
+  
   output$transaction_buttons <- renderUI({
     nid <- selected()
-    if (is.null(nid)) return(NULL)
+    if (!has_selection(nid)) return(NULL)
     rv()
     tagList(
       actionButton("btn_explore", "Explore", class = "btn-outline-primary btn-sm w-100 mb-1"),
@@ -121,12 +130,12 @@ server <- function(input, output, session) {
       if (cs$can_subgoal(nid)) actionButton("btn_subgoal", "Subgoal (work on)", class = "btn-danger btn-sm w-100 mb-1")
     )
   })
-
+  
   observeEvent(input$btn_explore, { req(selected()); cs$explore(selected()); bump() })
   observeEvent(input$btn_aim,     { req(selected()); cs$aim_for(selected()); bump() })
   observeEvent(input$btn_goal,    { req(selected()); cs$goal_for(selected()); bump() })
   observeEvent(input$btn_subgoal, { req(selected()); cs$subgoal_on(selected()); bump() })
-
+  
   output$explain_panel <- renderUI({
     rv()
     if (is.null(cs$subgoal)) return(p(em("No node currently in work -- select a ready node and choose Subgoal.")))
@@ -138,7 +147,7 @@ server <- function(input, output, session) {
       uiOutput("explain_feedback")
     )
   })
-
+  
   observeEvent(input$btn_submit, {
     node <- domain_node(domain, cs$subgoal)
     answer <- collect_answer(node, input)
@@ -149,7 +158,7 @@ server <- function(input, output, session) {
     })
     bump()
   })
-
+  
   output$log_table <- renderDT({
     rv()
     datatable(cs$log, options = list(pageLength = 8, order = list(list(0, "desc"))), rownames = FALSE)
