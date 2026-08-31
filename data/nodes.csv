@@ -1,0 +1,12 @@
+node_id,code,descriptor_1st,descriptor_2nd,name,primitive,explain_type,explain_question
+38,J12-2,J,12,Inclusive/Exclusive distinction,TRUE,,
+40,J12-4,J,12,Universe,TRUE,,
+41,J12-5,J,12,Set and subset,TRUE,,
+42,J12-6,J,12,Complementation,TRUE,,
+44,J12-8,J,12,Union,TRUE,,
+22,G11,G,11,Event set,FALSE,select_universe,"Define the universe of events you will work with."
+23,G10,G,10,Composite events,FALSE,select_composite,"How do you model a composite event (a class of two or more elementary events)?"
+24,G9a,G,9a,Exclusive events,FALSE,classify_pair,"How do you model two or more exclusive events?"
+25,G9b,G,9b,Inclusive events,FALSE,classify_pair,"How do you model two or more inclusive events?"
+28,G8,G,8,Complement of composite event,FALSE,select_complement,"How do you model the complement of a composite event?"
+26,G9c,G,9c,Structural model,FALSE,reflect,"Which distinction did you use to build this structural model?"
